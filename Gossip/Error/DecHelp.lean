@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 /-! # Helpers for Decidability / Model Checking
 
 This file does not import anything and thus is not specifically about Gossip.

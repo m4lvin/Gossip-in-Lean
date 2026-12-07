@@ -1,4 +1,9 @@
-import Mathlib
+module
+
+public import Gossip.Sufficient
+
+@[expose] public section
+
 -- Necessary.lean
 --
 -- Authors: Timo Doherty, Malvin Gattinger
@@ -20,11 +25,6 @@ is at https://www.math.uni-bielefeld.de/~sillke/PUZZLES/gossips.pdf
 For now we try to follow Baker and Shostak (1972).
 -/
 
-import Mathlib.Data.List.Indexes
-import Mathlib.Data.List.Basic
-
-import Gossip.Sufficient
-
 variable {n : Nat}
 
 abbrev after (σ : List (Call n)) := makeCalls (initialState n) σ
@@ -37,7 +37,7 @@ lemma exists_to_minimal_exists (φ : Nat → Prop):
     (∃ k, φ k) → (∃ m, φ m ∧ ∀ n < m, ¬ φ n) := by
   intro ⟨k, h_k⟩
   induction k using Nat.strong_induction_on
-  case h k IH =>
+  case ind k IH =>
     cases k
     case zero =>
       use 0

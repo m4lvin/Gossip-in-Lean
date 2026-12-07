@@ -55,17 +55,17 @@ lemma persistsCallAfter (n : ℕ) (i j k l: Fin n) (s : GossipState n) :
   simp [makeCall]
   intro h
   if h_eq : i = k then
-    rw [if_pos h_eq]
+    rw [ite_eq_left h_eq]
     left
     exact h
   else
-    rw [if_neg h_eq]
+    rw [ite_eq_right h_eq]
     if h_eq2 : i = l then
-      rw [if_pos h_eq2]
+      rw [ite_eq_left h_eq2]
       left
       exact h
     else
-      rw [if_neg h_eq2]
+      rw [ite_eq_right h_eq2]
       exact h
 
 

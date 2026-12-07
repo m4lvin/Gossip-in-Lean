@@ -1,5 +1,10 @@
-import Gossip.Error.SemProp
-import Gossip.Error.Cor
+module
+
+public import Gossip.Error.SemProp
+public import Gossip.Error.Cor
+public import Lean.LibrarySuggestions.Default
+
+@[expose] public section
 
 namespace Error
 
@@ -32,7 +37,7 @@ lemma involved_not_have_before_of_not_have_after {n : ℕ} {b : @Agent n} {S : @
       · intro hyp
         have := true_of_knowldege hyp
         simp at this
-      · refine ⟨S, ⟨σ,o⟩, ⟨rfl, equiv_refl⟩, ⟨copyC, ?_⟩⟩
+      · refine ⟨S, σ, ⁻o, ⟨rfl, equiv_refl⟩, ⟨copyC, ?_⟩⟩
         simp [o, copyC]
     case fstE callee =>
       rcases callee with ⟨callee, callee_neq_callee⟩
@@ -43,7 +48,7 @@ lemma involved_not_have_before_of_not_have_after {n : ℕ} {b : @Agent n} {S : @
       · intro hyp
         have := true_of_knowldege hyp
         simp at this
-      · refine ⟨S, ⟨σ,⁻o⟩, ⟨rfl, equiv_refl⟩, ⟨copyC, ?_⟩⟩
+      · refine ⟨S, σ, ⁻o, ⟨rfl, equiv_refl⟩, ⟨copyC, ?_⟩⟩
         simp_all [copyC]
     case sndE callee _ =>
       rcases callee with ⟨callee, callee_neq_callee⟩
@@ -54,7 +59,7 @@ lemma involved_not_have_before_of_not_have_after {n : ℕ} {b : @Agent n} {S : @
       · intro hyp
         have := true_of_knowldege hyp
         simp at this
-      · refine ⟨S, ⟨σ,⁻o⟩, ⟨rfl, equiv_refl⟩, ⟨copyC, ?_⟩⟩
+      · refine ⟨S, σ, ⁻o, ⟨rfl, equiv_refl⟩, ⟨copyC, ?_⟩⟩
         simp_all [copyC]
 
 /-- For errFree sequences, all values in the result set are correct. -/
@@ -86,26 +91,24 @@ lemma errFree_resultSet_dist_independent {n} (c j : @Agent n) (S T : @Dist n)
     rename_i k hk
     cases eq_or_ne c k <;> simp_all
     · unfold resultSet; simp
-      intro j hj₁ hj₂ x x_1 x_2 hx_3 x_3 hx_4 hx_5 hx_6 hx_7 hx_8
+      intro j hj₁ hj₂ x x_1 x_2 hx_3 x_3 hx_4 hx_5 hx_6 hx_7 hx_8 hx_9
       refine' ⟨ ⟨ _, _ ⟩, _ ⟩
       · grind
       · intro H
         have := true_of_knowldege H
         simp_all
-      · refine' ⟨ T, ⟨ σ, Sequence.maxOne_of_errFree h ⟩, ⟨ rfl, equiv_refl ⟩, ?_ ⟩
+      · refine ⟨ T, σ, Sequence.maxOne_of_errFree h, ⟨ rfl, equiv_refl ⟩, ?_ ⟩
         aesop
     · intro j hj
       by_cases hc : c = hk.1 <;> simp_all
-      · unfold resultSet at hj ⊢; simp_all [ Set.mem_diff, Set.mem_union ]
+      · unfold resultSet at hj ⊢; simp_all [ Set.mem_union ]
         refine' ⟨ ⟨ _, _ ⟩, _ ⟩
         · grind
         · intro H
           have := true_of_knowldege H; simp_all
-        · refine' ⟨ T, _, _, _ ⟩
-          exact ⟨ _, h |> fun h => by simpa using Sequence.maxOne_of_errFree h ⟩
-          · exact ⟨ rfl, equiv_refl ⟩
-          · use ⌜k hk⌝
-            aesop
+        · refine ⟨ T, σ, Sequence.maxOne_of_errFree h, ⟨ rfl, equiv_refl ⟩, ?_ ⟩
+          use ⌜k hk⌝
+          aesop
       · rw [ not_in_call_then_invariant_resultSet ] at hj
         · rw [ not_in_call_then_invariant_resultSet ]
           · exact ih _ _ _ ( by aesop ) _ hj
@@ -145,7 +148,7 @@ lemma caller_real_value_not_before {n : ℕ} {b : @Agent n} {S : @Dist n} {k : B
     (ra : roleOfIn a κ = .Caller)
     (a_has_no_k : (b, k) ∉ S⌈⟨κ :: σ, o⟩⌉a)
     : (b, k) ∉ S⌈⟨σ, ⁻o⟩⌉a := by
-  contrapose! a_has_no_k
+  contrapose a_has_no_k
   unfold resultSet
   rcases κ with ( _ | _ | _ ) <;> simp [ * ] at *
   · constructor
@@ -154,35 +157,34 @@ lemma caller_real_value_not_before {n : ℕ} {b : @Agent n} {S : @Dist n} {k : B
       · intro h
         have := true_of_knowldege h
         exact absurd this ( by simp [ is_k ] )
-    · refine' ⟨ S, ⟨ σ, _ ⟩, _, _ ⟩ <;> aesop
+    · refine' ⟨ S, σ, _, _, _ ⟩ <;> aesop
   · refine' ⟨ ⟨ Or.inl _, _ ⟩, _ ⟩
     · aesop
     · intro h
       have := true_of_knowldege h
       exact absurd this ( by simp [ is_k ] )
-    · refine' ⟨ S, ⟨ σ, _ ⟩, _, _ ⟩ <;> norm_num
+    · refine' ⟨ S, σ, _, _, _ ⟩ <;> norm_num
       exact Sequence.maxOne_of_errFree o
-      · rfl
       · aesop
   · constructor
     · refine' ⟨ Or.inl _, _ ⟩
       · aesop
       · intro h; have := true_of_knowldege h; simp_all [ stubbornness ]
-    · refine' ⟨ S, ⟨ σ, by aesop ⟩, _, _ ⟩ <;> aesop
+    · refine' ⟨ S, σ, by aesop, _, _ ⟩ <;> aesop
 
 /-- Extract callee not having (b,k) from caller not having (b,k) after normal call. -/
 lemma callee_real_value_not_in_normal {n : ℕ} {b : @Agent n} {S : @Dist n} {k : Bool}
     (is_k : S b = k) (a : Agent) (c : { b : Agent // b ≠ a }) (σ : List Call) (o : maxOne (⌜a c⌝ :: σ))
     (a_has_no_k : (b, k) ∉ S⌈⟨⌜a c⌝ :: σ, o⟩⌉a)
     : (b, k) ∉ S⌈⟨σ, ⁻o⟩⌉c := by
-  contrapose! a_has_no_k
+  contrapose a_has_no_k
   unfold resultSet
   simp at *
   refine ⟨ ⟨ Or.inr a_has_no_k, ?_ ⟩, ?_ ⟩
   · intro h
     absurd true_of_knowldege h
     simp [is_k]
-  · refine' ⟨ S, ⟨ σ, ⁻o ⟩, _, _ ⟩ <;> norm_num; aesop
+  · refine' ⟨ S, σ, ⁻o, _, _ ⟩ <;> norm_num; aesop
 
 /-- Extract callee not having (b,k) from caller not having (b,k) after fstE call. -/
 lemma callee_real_value_not_in_fstE {n : ℕ} {b : @Agent n} {S : @Dist n} {k : Bool}
@@ -190,13 +192,14 @@ lemma callee_real_value_not_in_fstE {n : ℕ} {b : @Agent n} {S : @Dist n} {k : 
     (o : maxOne (⌜a^e c⌝ :: σ))
     (a_has_no_k : (b, k) ∉ S⌈⟨⌜a^e c⌝ :: σ, o⟩⌉a)
     : (b, k) ∉ S⌈⟨σ, ⁻o⟩⌉c := by
-  contrapose! a_has_no_k
+  contrapose a_has_no_k
   unfold resultSet
   simp +zetaDelta at *
   refine' ⟨ ⟨ Or.inr a_has_no_k, _ ⟩, _ ⟩
   · intro h
     exact absurd ( true_of_knowldege h ) ( by simp [is_k] )
-  · aesop
+  · refine ⟨ S, σ, ⁻o, ⟨ rfl, equiv_refl ⟩, ?_ ⟩
+    aesop
 
 /-- If `a` is the Callee, `S b = k`, and `(b,k)` is NOT in `a`'s result set after the call,
  then `(b,k)` was NOT in `a`'s result set before the call either. -/
@@ -211,13 +214,13 @@ lemma callee_real_value_not_before {n : ℕ} {b : @Agent n} {S : @Dist n} {k : B
   · refine' ⟨ ⟨ Or.inr _, _ ⟩, _ ⟩
     · simp_all
     · intro h; have := true_of_knowldege h; simp_all [ stubbornness ]
-    · refine' ⟨ S, ⟨σ, ⁻o⟩, _, _ ⟩ <;> norm_num
+    · refine' ⟨ S, σ, ⁻o, _, _ ⟩ <;> norm_num
       grind +suggestions
   · refine' ⟨ ⟨ Or.inr _, _ ⟩, _ ⟩
     · aesop
     · intro h; have := true_of_knowldege h; simp_all [ stubbornness ]
-    · refine' ⟨ S, ⟨ σ, _ ⟩, _, _ ⟩ <;> norm_num [ is_k ] <;> grind +suggestions
-  · refine' ⟨ ⟨ Or.inr _, _ ⟩, S, ⟨ σ, by aesop ⟩, _, _ ⟩ <;> norm_num
+    · refine' ⟨ S, σ, _, _, _ ⟩ <;> norm_num [ is_k ] <;> grind +suggestions
+  · refine' ⟨ ⟨ Or.inr _, _ ⟩, S, σ, by aesop, _, _ ⟩ <;> norm_num
     · aesop
     · intro h; have := true_of_knowldege h; simp_all [ stubbornness ]
     · grind +suggestions
@@ -227,11 +230,11 @@ lemma caller_real_value_not_in_normal {n : ℕ} {b : @Agent n} {S : @Dist n} {k 
     (is_k : S b = k) (a : Agent) (c : { b : Agent // b ≠ a }) (σ : List Call) (o : maxOne (⌜a c⌝ :: σ))
     (c_has_no_k : (b, k) ∉ S⌈⟨⌜a c⌝ :: σ, o⟩⌉c.1)
     : (b, k) ∉ S⌈⟨σ, ⁻o⟩⌉a := by
-      contrapose! c_has_no_k
+      contrapose c_has_no_k
       simp_all [resultSet]
       constructor
       · intro h; have := Error.true_of_knowldege h; simp_all [ Error.stubbornness ]
-      · refine' ⟨S, ⟨σ, ⁻o⟩, _, _⟩ <;> norm_num; use ⌜a c⌝; aesop
+      · refine' ⟨S, σ, ⁻o, _, _⟩ <;> norm_num; use ⌜a c⌝; aesop
 
 /-- Extract caller not having (b,k) from callee not having (b,k) after fstE call with e ≠ b. -/
 lemma caller_real_value_not_in_fstE {n : ℕ} {b : @Agent n} {S : @Dist n} {k : Bool}
@@ -240,14 +243,13 @@ lemma caller_real_value_not_in_fstE {n : ℕ} {b : @Agent n} {S : @Dist n} {k : 
     (o : maxOne (⌜a^e c⌝ :: σ))
     (c_has_no_k : (b, k) ∉ S⌈⟨⌜a^e c⌝ :: σ, o⟩⌉c.1)
     : (b, k) ∉ S⌈⟨σ, ⁻o⟩⌉a := by
-      contrapose! c_has_no_k
+      contrapose c_has_no_k
       unfold resultSet; simp
       refine' ⟨ ⟨ Or.inl _, _ ⟩, _ ⟩
       · exact ⟨ _, c_has_no_k, by aesop ⟩
       · intro h; exact absurd ( true_of_knowldege h ) ( by simp [ is_k ] )
-      · refine' ⟨ S, ⟨ σ, _ ⟩, _, _ ⟩ <;> norm_num
+      · refine' ⟨ S, σ, _, _, _ ⟩ <;> norm_num
         exact Sequence.maxOne_of_errFree o
-        · rfl
         · exact ⟨ ⌜a^e c⌝, by aesop ⟩
 
 /-- Extract caller not having (b,k) from callee not having (b,k) after sndE call. -/
@@ -261,9 +263,8 @@ lemma caller_real_value_not_in_sndE {n : ℕ} {b : @Agent n} {S : @Dist n} {k : 
       contrapose! c_has_no_k
       refine' ⟨ Or.inl c_has_no_k, _, _ ⟩
       · intro h; have := true_of_knowldege h; simp_all
-      · refine' ⟨ S, ⟨ σ, _ ⟩, _, _, _ ⟩ <;> norm_num
+      · refine' ⟨ S, σ, _, _, _, _ ⟩ <;> norm_num
         exact Sequence.maxOne_of_errFree o
-        · rfl
         · use ⌜a c^e⌝
           aesop
 
@@ -273,14 +274,14 @@ lemma callee_real_value_not_in_sndE {n : ℕ} {b : @Agent n} {S : @Dist n} {k : 
     (c : { b : Agent // b ≠ a }) (σ : List Call) (o : maxOne (⌜a c^e⌝ :: σ))
     (a_has_no_k : (b, k) ∉ S⌈⟨⌜a c^e⌝ :: σ, o⟩⌉a)
     : (b, k) ∉ S⌈⟨σ, ⁻o⟩⌉c := by
-  contrapose! a_has_no_k
+  contrapose a_has_no_k
   unfold resultSet
   simp [ roleOfIn ]
   refine' ⟨ ⟨ Or.inr _, _ ⟩, _ ⟩
   · exact ⟨ ( b, k ), a_has_no_k, by aesop ⟩
   · intro h
     exact absurd ( true_of_knowldege h ) ( by simp [ is_k ] )
-  · refine' ⟨ S, ⟨ σ, _ ⟩, _, _ ⟩
+  · refine' ⟨ S, σ, _, _, _ ⟩
     · exact Sequence.maxOne_of_errFree o
     · exact ⟨ rfl, equiv_refl ⟩
     · use ⌜a c^e⌝
@@ -356,7 +357,8 @@ lemma consider_corrected_callee {n : Nat} (a b : @Agent n) {S : @Dist n}
     · have := IH _ ( caller_real_value_not_in_normal real_b_is_k _ _ _ _ a_has_no_b_k ) ; ( have := indistinguishable_then_same_values ( equi_of_equiv this ) ; aesop; )
     · split_ifs <;> simp_all [ Call.pair ]
       · have h_errFree : errFree σ := bif S a then o else o
-        grind +suggestions
+        rw! [cor_errFree_id b σ h_errFree]
+        exact resultSet_switch_invert_errFree b _ S σ _ h_errFree
       · rename_i h₁ h₂
         rename_i c e
         have := IH c ( caller_real_value_not_in_fstE real_b_is_k c e h₂ h₁ σ o a_has_no_b_k )
@@ -419,26 +421,34 @@ lemma callee_keeps_known_value {a b : @Agent n} {k} C
     : S⌈⟨C :: σ, o⟩⌉ ⊧ (b, k)@a := by
       rcases C with ⟨a', c⟩|⟨a', d, c⟩|⟨a', c, d⟩
       · unfold eval resultSet; simp_all [ roleOfIn ]
-        refine' ⟨ _, S, ⟨ σ, by tauto ⟩, _, _ ⟩
+        refine' ⟨ _, S, σ, by tauto, _, _ ⟩
         · have := true_of_knowldege know_before; simp_all [ eval ]
           exact ⟨ by
-            grind, S, ⟨ ⟨ σ, by tauto ⟩, rfl, by
+            grind, S, ⟨ σ, by tauto, rfl, by
             exact equiv_refl ⟩, this ⟩
         · exact ⟨ rfl, equiv_refl ⟩
         · use ⌜a' c⌝
           exact ⟨ by tauto, rfl, rfl, by tauto, by have := true_of_knowldege know_before; aesop ⟩
-      · unfold eval at *; simp_all [ roleOfIn ]
-        grind +suggestions
       · unfold eval resultSet; simp
-        simp [ *, Set.mem_diff, Set.mem_union, Set.mem_setOf_eq ]
+        simp [ *, Set.mem_union ]
         constructor
         · constructor
           · unfold eval at had_before; aesop
           · intro h
             have := true_of_knowldege know_before; have := true_of_knowldege h; simp_all [ eval ]
-        · refine' ⟨ S, ⟨ σ, _ ⟩, _, _ ⟩ <;> norm_num
+        · refine' ⟨ S, σ, _, _, _ ⟩ <;> norm_num
           grind
-          · rfl
+          · use ⌜a'^d c⌝
+            have := true_of_knowldege know_before; simp_all [ eval ]
+      · unfold eval resultSet; simp
+        simp [ *, Set.mem_union ]
+        constructor
+        · constructor
+          · unfold eval at had_before; aesop
+          · intro h
+            have := true_of_knowldege know_before; have := true_of_knowldege h; simp_all [ eval ]
+        · refine' ⟨ S, σ, _, _, _ ⟩ <;> norm_num
+          grind
           · use ⌜a' c^d⌝
             have := true_of_knowldege know_before; simp_all [ eval ]
 
@@ -446,7 +456,7 @@ lemma callee_rejects_opposite_of_known_value {a b : @Agent n} {k} C
     (ra : roleOfIn a C = .Callee) S σ o
     (know_before : S⌈⟨σ,⁻o⟩⌉ ⊧ K a ((b, k)@b))
     : S⌈⟨C :: σ, o⟩⌉ ⊧ ( ¬'(b, !k)@a) := by
-      contrapose! know_before
+      contrapose know_before
       unfold eval at know_before
       unfold eval at know_before
       unfold resultSet at know_before
@@ -463,23 +473,19 @@ lemma callee_rejects_opposite_of_afterwards_known_value {a b : @Agent n} {k} C
       unfold resultSet
       rcases C with ( _ | _ | _ ) <;> simp [ ra ] at know_after ⊢
       · contrapose! know_after
-        obtain ⟨ T, τ, h, equ, D, hD₁, hD₂, hD₃, hD₄, hD₅ ⟩ := know_after.2.2
-        use T, ⟨D :: τ.val, hD₄⟩
-        simp +zetaDelta at *
-        refine' ⟨ ⟨ _, _ ⟩, hD₅ ⟩
-        exact h
+        obtain ⟨ T, τ, τ_mO, h, equ, D, hD₁, hD₂, hD₃, hD₄, hD₅ ⟩ := know_after.2.2
+        refine ⟨ T, D :: τ, hD₄, by simp [h], ?_, hD₅ ⟩
         unfold equiv; simp [ hD₂, hD₃ ]
         exact ⟨ equ, hD₁.symm ▸ by simp [ ra ], by simp [ ra ] ⟩
-      · intro h₁ h₂ x y z h₃ h₄ h₅ h₆ h₇ h₈
-        convert know_after x ⟨ h₄ :: y, h₈ ⟩ _ _ using 1
+      · intro h₁ h₂ x y y_mO z h₃ h₄ h₅ h₆ h₇ h₈
+        convert know_after x (h₄ :: y) h₈ _ _ using 1
         exact congr_arg ( · + 1 ) z
-        unfold equiv; simp [ h₃ ]
+        unfold equiv; refine ⟨h₃, ?_⟩
         exact ⟨ by rw [ ← h₅, ← ra ], by rw [ ra ] ; exact ⟨ h₆, h₇ ⟩ ⟩
-      · intro h1 h2 x y h3 h4 z h5 h6 h7 h8
-        convert know_after _ _ _ _ using 1
-        exact ⟨ z :: y, h8 ⟩
-        · simp [OSequence.length_def]; rw [OSequence.length] at h3; omega
-        unfold equiv; simp [ h4, h5.symm, h6, h7 ]
+      · intro h1 h2 x y y_mO h3 h4 z h5 h6 h7 h8
+        convert know_after x (z :: y) h8 _ _ using 1
+        · simp [h3]
+        unfold equiv; refine ⟨h4, ?_⟩; simp [ h5.symm, h6, h7 ]
         exact ⟨ by simpa using ra, by simp [ ra ] ⟩
 
 /-! ## Main Result -/
@@ -500,8 +506,8 @@ lemma knowledge_implies_correct_belief {n} {a b : @Agent n} {k} :
     · simp_all [eval]
     · exfalso
       simp_all [eval]
-      have := knows S ⟨[], by simp [maxOne]⟩ (by simp)
-      have := knows (S.switch b) ⟨[], by simp [maxOne]⟩ (by simp) (by simp [Dist.switch]; grind)
+      have := knows S [] (by simp [maxOne]) (by simp)
+      have := knows (S.switch b) [] (by simp [maxOne]) (by simp) (by simp [Dist.switch]; grind)
       simp_all [Dist.switch]
   case cons C σ IH =>
     cases ra : roleOfIn a C -- "For σ = τ.bcᴷ we distnguish ..."

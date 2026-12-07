@@ -1,6 +1,10 @@
-import Mathlib.Data.List.Indexes
+module
 
-import Gossip.Basic
+public import Mathlib.Data.List.Indexes
+
+public import Gossip.Basic
+
+@[expose] public section
 
 /-! # Sufficient
 
@@ -286,6 +290,7 @@ lemma inductiveCase (k : Nat) (seq : List (Call (k + 4))) :
                 apply makeCallMakesGossip
               apply weaker; clear weaker
               convert know_all_but_last j 0
+              rfl
             have new_agent_learns_a : makeCalls (makeCall (addAgent (initialState (k + 4))) initial_call) seq succ_fin zero_fin := by
               have weaker : moreGossip
                 (makeCall (addAgent (initialState (k + 4))) initial_call)
@@ -294,7 +299,7 @@ lemma inductiveCase (k : Nat) (seq : List (Call (k + 4))) :
               apply weaker
               unfold initial_call
               simp only [makeCall, addAgent, initialState]
-              rw [if_neg]
+              rw [ite_eq_right]
               · simp_all [succ_fin, zero_fin]
                 change Fin.lastCases False _ (Fin.castSucc 0)
                 rw [Fin.lastCases_castSucc]

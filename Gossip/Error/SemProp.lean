@@ -1,9 +1,13 @@
-import Mathlib.Data.Set.Basic
-import Mathlib.Data.Prod.Basic
-import Mathlib.Tactic.DepRewrite
-import Mathlib.Tactic.Linarith
+module
 
-import Gossip.Error.Basic
+public import Mathlib.Data.Set.Basic
+public import Mathlib.Data.Prod.Basic
+public import Mathlib.Tactic.DepRewrite
+public import Mathlib.Tactic.Linarith
+
+public import Gossip.Error.Basic
+
+@[expose] public section
 
 namespace Error
 
@@ -50,20 +54,20 @@ lemma indistinguishable_then_same_values {n} {a : @Agent n} {S T: @Dist n} {σ �
         constructor
         all_goals
           intro dk_in
-          simp only [Set.mem_diff, Set.mem_union, Set.mem_setOf_eq, not_forall] at dk_in
+          simp only [Set.mem_sdiff, Set.mem_union, Set.mem_ofPred_eq, not_forall] at dk_in
           rcases dk_in with ⟨⟨someone_had_dk_before, dk_not_refused⟩, not_self_corrected⟩
         · simp_all [← IH, ← equiv_then_know_same prev_equ]
-          rcases not_self_corrected with ⟨S2, σ2, len2, C2, same_p, mO, same_contrib, role2, equ2, ndk⟩
+          rcases not_self_corrected with ⟨S2, σ2, σ2_mO, len2, C2, same_p, mO, same_contrib, role2, equ2, ndk⟩
           rw [Call.pair, same_r] at mO
-          refine ⟨S2, σ2, ⟨by omega, ?_⟩, C2, ?_, by grind [contribSet], mO, same_p, ndk⟩
-          · convert equiv_trans (equiv_symm.mp prev_equ) equ2; simp_all
-          · rw [← role2]; try simp [roleOfIn]
+          refine ⟨S2, σ2, σ2_mO, ⟨by omega, ?_⟩, C2, ?_, by grind [contribSet], mO, same_p, ndk⟩
+          · convert equiv_trans (equiv_symm.mp prev_equ) equ2 ; simp_all; exact (Subtype.heq_iff_coe_eq (by simp_all)).2 rfl
+          · rw [← role2]
         · simp_all [equiv_then_know_same prev_equ]
-          rcases not_self_corrected with ⟨S2, σ2, len2, C2, same_p, mO, same_contrib, role2, equ2, ndk⟩
+          rcases not_self_corrected with ⟨S2, σ2, σ2_mO, len2, C2, same_p, mO, same_contrib, role2, equ2, ndk⟩
           rw [Call.pair, ← same_r] at mO
-          refine ⟨S2, σ2, ⟨by omega, ?_⟩, C2, ?_, by grind [contribSet], mO, same_p, ndk⟩
-          · apply equiv_trans prev_equ; rw! [same_len]; convert equ2
-          · rw [← role2]; try simp [roleOfIn]
+          refine ⟨S2, σ2, σ2_mO, ⟨by omega, ?_⟩, C2, ?_, by grind [contribSet], mO, same_p, ndk⟩
+          · apply equiv_trans prev_equ; rw! [same_len]; convert equ2 ; simp_all; exact (Subtype.heq_iff_coe_eq (by simp_all)).2 rfl
+          · rw [← role2]
     case Callee => -- second of three outer cases, very similar to `Caller`
       simp only [r] at equ
       rcases equ with ⟨prev_equ, Callee_eq, prev_same_contrib, same_pair⟩
@@ -81,19 +85,19 @@ lemma indistinguishable_then_same_values {n} {a : @Agent n} {S T: @Dist n} {σ �
         constructor
         all_goals
           intro dk_in
-          simp only [Set.mem_diff, Set.mem_union, Set.mem_setOf_eq, not_forall] at dk_in
+          simp only [Set.mem_sdiff, Set.mem_union, Set.mem_ofPred_eq, not_forall] at dk_in
           rcases dk_in with ⟨⟨someone_had_dk_before, dk_not_refused⟩, not_self_corrected⟩
         · simp_all [← IH, ← equiv_then_know_same prev_equ]
-          rcases not_self_corrected with ⟨S2, σ2, len2, C2, same_p, mO, same_contrib, role2, equ2, ndk⟩
+          rcases not_self_corrected with ⟨S2, σ2, σ2_mO, len2, C2, same_p, mO, same_contrib, role2, equ2, ndk⟩
           rw [Call.pair, same_r] at mO
-          refine ⟨S2, σ2, ⟨by omega, ?_⟩, C2, ?_, by grind [contribSet], mO, same_p, ndk⟩
-          · convert equiv_trans (equiv_symm.mp prev_equ) equ2; simp_all
+          refine ⟨S2, σ2, σ2_mO, ⟨by omega, ?_⟩, C2, ?_, by grind [contribSet], mO, same_p, ndk⟩
+          · convert equiv_trans (equiv_symm.mp prev_equ) equ2 ; simp_all; exact (Subtype.heq_iff_coe_eq (by simp_all)).2 rfl
           · rw [← role2]; simpa [roleOfIn, same_r]
         · simp_all [equiv_then_know_same prev_equ]
-          rcases not_self_corrected with ⟨S2, σ2, len2, C2, same_p, mO, same_contrib, role2, equ2, ndk⟩
+          rcases not_self_corrected with ⟨S2, σ2, σ2_mO, len2, C2, same_p, mO, same_contrib, role2, equ2, ndk⟩
           rw [Call.pair, ← same_r] at mO
-          refine ⟨S2, σ2, ⟨by omega, ?_⟩, C2, ?_, by grind [contribSet], mO, same_p, ndk⟩
-          · apply equiv_trans prev_equ; rw! [same_len]; convert equ2
+          refine ⟨S2, σ2, σ2_mO, ⟨by omega, ?_⟩, C2, ?_, by grind [contribSet], mO, same_p, ndk⟩
+          · apply equiv_trans prev_equ; rw! [same_len]; convert equ2 ; simp_all; exact (Subtype.heq_iff_coe_eq (by simp_all)).2 rfl
           · rw [← role2]; simpa [roleOfIn, same_r]
     case Other => -- third out of three outer cases, easy
       unfold resultSet
@@ -108,7 +112,7 @@ lemma true_of_knowldege {S σ a} {φ : @Form n} :
     S⌈σ⌉ ⊧ K a φ  →  S⌈σ⌉ ⊧ φ := by
   intro hyp
   simp [eval] at hyp
-  exact hyp S σ rfl equiv_refl
+  exact hyp S σ _ rfl equiv_refl
 
 /-- Agents know their own initial state. This is *not* the same as Lemma 7. -/
 lemma know_self m σ τ (h1 : σ.length = m) (h2 : τ.1.length = m) :
@@ -119,6 +123,7 @@ lemma know_self m σ τ (h1 : σ.length = m) (h2 : τ.1.length = m) :
   · rw [OSequence.length_def, List.length_eq_zero_iff] at h1
     simp [List.length_eq_zero_iff] at h2
     subst h1 h2
+    unfold equiv
     simp
   case succ n IH =>
     rcases List.exists_cons_of_length_eq_add_one h1 with ⟨c1, σ, σ_def⟩
@@ -137,7 +142,7 @@ lemma local_is_known {a b : @Agent n} (k : Bool) :
   constructor
   all_goals
   · simp only [valid, eval, not_not, Subtype.forall, not_forall, not_and, not_exists]
-    intro S σ bk_in T τ same_len equ
+    intro S σ _ bk_in T τ τ_mO same_len equ
     have := indistinguishable_then_same_values ⟨?_, equ⟩ -- using Lemma 7
     <;> grind only
 
@@ -167,23 +172,22 @@ lemma stubbornness m σ (h : σ.length = m) :
       subst rh
       constructor
       · rintro ⟨(ak_in|ak_in), not_k⟩
-        · rw [IH _ (⁻o) h] at ak_in; assumption
-        · simp [eval] at not_k
-          rcases not_k with ⟨T, τ, ⟨same, equ⟩, not_in⟩
+        · rwa [IH _ (⁻o) h] at ak_in
+        · simp only [eval] at not_k
+          rcases not_k with ⟨T, τ, τ_mO, ⟨same, equ⟩, not_in⟩
           have := know_self _ _ _ _ _ equ
-          specialize @IH T (!k) τ.1 _ (by aesop)
+          specialize @IH T (!k) τ _ (by aesop)
           aesop
       · intro ak_in
         refine ⟨⟨?_, ?_⟩, ?_⟩
         · left
-          rw [IH _ (⁻o) h]
-          assumption
+          rwa [IH _ (⁻o) h]
         · intro hyp
           simp [eval] at hyp
-          specialize hyp S ⟨σ,⁻o⟩ rfl equiv_refl
+          specialize hyp S σ (⁻o) rfl equiv_refl
           simp at IH
           grind
-        · refine ⟨S, ⟨σ,⁻o⟩, ⟨rfl, equiv_refl⟩, ?_⟩
+        · refine ⟨S, σ, ⁻o, ⟨rfl, equiv_refl⟩, ?_⟩
           use c_copy
           simp [c_copy, eval, o]
           rw [@IH _ _ σ (⁻o) h]
@@ -197,22 +201,21 @@ lemma stubbornness m σ (h : σ.length = m) :
       constructor
       · rintro ⟨(ak_in|ak_in), not_k⟩
         · simp [eval] at not_k
-          rcases not_k with ⟨T, τ, ⟨same, equ⟩, not_in⟩
+          rcases not_k with ⟨T, τ, τ_mO, ⟨same, equ⟩, not_in⟩
           have := know_self _ _ _ _ _ equ
-          specialize @IH T (!k) τ.1 _ (by aesop)
+          specialize @IH T (!k) τ _ (by aesop)
           aesop
-        · rw [IH _ (⁻o) h] at ak_in; assumption
+        · rwa [IH _ (⁻o) h] at ak_in
       · intro ak_in
         refine ⟨⟨?_, ?_⟩, ?_⟩
         · right
-          rw [IH _ (⁻o) h]
-          assumption
+          rwa [IH _ (⁻o) h]
         · intro hyp
           simp [eval] at hyp
-          specialize hyp S ⟨σ,⁻o⟩ rfl equiv_refl
+          specialize hyp S σ (⁻o) rfl equiv_refl
           simp at IH
           grind
-        · refine ⟨S, ⟨σ,⁻o⟩, (by simp), ?_⟩
+        · refine ⟨S, σ, ⁻o, (by simp), ?_⟩
           use c_copy
           simp [c_copy, eval, roleOfIn]
           rw [@IH _ _ σ (⁻o) h]
@@ -249,8 +252,7 @@ lemma knowledge_of_secrets_is_preserved {a b : Agent} (k : Bool)
     simp only at IH hKv
     unfold eval
     simp only [List.cons_append, Subtype.forall]
-    intro T τ same_len1 equ
-    rcases τ with ⟨τ,o'⟩
+    intro T τ o' same_len1 equ
     simp only [OSequence.length_def, List.length_cons, List.length_append] at same_len1
     -- The usual trick to split a list.
     rcases List.exists_cons_of_length_eq_add_one same_len1 with ⟨Cτ, τ, τ_def⟩
@@ -261,9 +263,7 @@ lemma knowledge_of_secrets_is_preserved {a b : Agent} (k : Bool)
     have know_same := equiv_then_know_same equ.1 ((b, k) @ b)
     rw [know_same] at IH
     have := true_of_knowldege IH
-    simp only at this
-    rw [stubbornness _ _ rfl] at this
-    assumption
+    rwa [stubbornness _ _ rfl] at this
 
 /-- Corollary 11. `Kv` of secrets is preserved. -/
 lemma kv_of_secrets_is_preserved {a b : @Agent n}
@@ -317,26 +317,28 @@ lemma not_in_call_then_invariant_kv {a : @Agent n} {C : @Call n}
     rcases know_after with know_after|know_after
     · left
       simp only [eval, stubbornness, Subtype.forall, OSequence.length_def, List.length_cons] at *
-      intro T τ same_len equ
+      intro T τ τ_mO same_len equ
       let CnoErr : Call := match C with -- we remove the error from `C` if needed.
         | ⌜d e⌝ => ⌜d e⌝
         | ⌜d^c e⌝ => ⌜d e⌝
         | ⌜d e^c⌝ => ⌜d e⌝
       have h' : roleOfIn a CnoErr = .Other := by unfold CnoErr; cases C <;> simp_all
-      apply know_after T ⟨CnoErr :: τ.1, ?_⟩ (by simp [OSequence.length]; exact same_len)
-      · unfold equiv; simp [h, h', equ]
-      · unfold CnoErr; cases C <;> simp [maxOne]
+      apply know_after T (CnoErr :: τ)
+      · unfold equiv; simp [h, h']; exact equ
+      · unfold CnoErr; cases C <;> simp [maxOne] <;> exact τ_mO
+      · unfold CnoErr; cases C <;> grind
     · right
       simp only [eval, stubbornness, Subtype.forall, OSequence.length_def, List.length_cons] at *
-      intro T τ same_len equ
+      intro T τ τ_mO same_len equ
       let CnoErr : Call := match C with -- we remove the error from `C` if needed.
         | ⌜d e⌝ => ⌜d e⌝
         | ⌜d^c e⌝ => ⌜d e⌝
         | ⌜d e^c⌝ => ⌜d e⌝
       have h' : roleOfIn a CnoErr = .Other := by unfold CnoErr; cases C <;> simp_all
-      apply know_after T ⟨CnoErr :: τ.1, ?_⟩ (by simp [OSequence.length]; exact same_len)
-      · unfold equiv; simp [h, h', equ]
-      · unfold CnoErr; cases C <;> simp [maxOne]
+      apply know_after T (CnoErr :: τ)
+      · unfold equiv; simp [h, h']; exact equ
+      · unfold CnoErr; cases C <;> simp [maxOne] <;> exact τ_mO
+      · unfold CnoErr; cases C <;> grind
   · intro hyp
     apply kv_of_secrets_is_preserved hyp
     simp
@@ -385,7 +387,7 @@ lemma caller_keeps_known_value {a b : @Agent n} {k} C
     · intro hyp
       have := true_of_knowldege hyp
       simp_all
-    · use S, ⟨σ,⁻o⟩; simp; use ⌜a c⌝; simp_all
+    · use S, σ, (⁻o); simp; use ⌜a c⌝; simp_all
   · unfold eval resultSet
     simp [roleOfIn]
     refine ⟨⟨?_, ?_⟩, ?_⟩
@@ -393,7 +395,7 @@ lemma caller_keeps_known_value {a b : @Agent n} {k} C
     · intro hyp
       have := true_of_knowldege hyp
       simp_all
-    · use S, ⟨σ,⁻o⟩; simp
+    · use S, σ, (⁻o); simp
       use ⌜a^d c⌝ -- the ^d here does not matter
       simp_all [contribSet]
   · unfold eval resultSet
@@ -403,7 +405,7 @@ lemma caller_keeps_known_value {a b : @Agent n} {k} C
     · intro hyp
       have := true_of_knowldege hyp
       simp_all
-    · use S, ⟨σ,⁻o⟩; simp
+    · use S, σ, (⁻o); simp
       use ⌜a c^d⌝ -- but here the ^d *does* matter
       simp_all [contribSet]
 
@@ -433,11 +435,11 @@ lemma caller_rejects_opposite_of_afterwards_known_value {a b : @Agent n} {k} C
   simp [ra]
   rcases C with ⟨a',c⟩|⟨a',d,c⟩|⟨a',c,d⟩ <;> simp at ra <;> subst ra <;> simp only <;> simp_all
   all_goals
-    intro h1 h2 T τ same_len equ D role_D same_set same_p mO
-    apply know_after T ⟨D :: τ.1, mO⟩
+    intro h1 h2 T τ mO same_len equ D role_D same_set same_p mO'
+    apply know_after T (D :: τ) mO'
     · simp_all [equiv, contribSet]
-      cases D <;> cases c <;> cases same_p <;> simp_all [roleOfIn]
-    · rw [OSequence.length, ← same_len]; rfl
+      exact ⟨equ, by rw [← role_D]; trivial⟩
+    · simp [same_len]
 
 lemma caller_contribSet_eq_of_resultSet_eq
     {n} {a : @Agent n} {C : @Call n} {S T : @Dist n} {σ : @OSequence n}

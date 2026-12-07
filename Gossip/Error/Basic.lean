@@ -1,7 +1,11 @@
-import Mathlib.Data.Set.Basic
-import Mathlib.Data.Prod.Basic
-import Mathlib.Tactic.DepRewrite
-import Mathlib.Tactic.Linarith
+module
+
+public import Mathlib.Data.Set.Basic
+public import Mathlib.Data.Prod.Basic
+public import Mathlib.Tactic.DepRewrite
+public import Mathlib.Tactic.Linarith
+
+@[expose] public section
 
 namespace Error
 
@@ -201,7 +205,7 @@ short notation `⁻o` to get a proof that `σ` has at most one error. -/
 notation "⁻" o:arg => Sequence.maxOne_cons o
 
 /-- Sequence with at most one error. -/
-def OSequence : Type := @Subtype (@Sequence n) maxOne
+abbrev OSequence : Type := @Subtype (@Sequence n) maxOne
 
 /-- Subsequence relation: `σ⊑τ` means that `τ` extends `σ`.
 Because sequences are lists with the newest call first we define this as `List.IsSuffix σ τ`. -/
@@ -298,6 +302,7 @@ decreasing_by
     apply Prod.Lex.left; grind [OSequence.length]
 
 /-- (Def 6) Semantics. -/
+@[implicit_reducible]
 def eval : @Dist n → @OSequence n → @Form n → Prop
   | _, _, .Top => True
   | S, σ, .Neg φ => ¬ eval S σ φ
@@ -345,6 +350,7 @@ notation v:(arg-1) "@" a:arg => Has a v
 
 notation "Kv" a:arg b:arg => (K a (b @ b)) ⋁ (K a (‾b @ b))
 
+/-- We write ⊧ for `eval`. -/
 notation S:arg "⌈" σ:arg "⌉ " " ⊧ " φ:(arg-1) => eval S σ φ
 
 /-- Validity of formulas -/
@@ -403,8 +409,7 @@ lemma equiv_refl {n} {a : @Agent n} {S : @Dist n} {k} {σ : { σ : OSequence // 
   split
   · simp_all
   case h_2 he1 he2 =>
-    simp_all [OSequence.length]
-    rcases he1 with ⟨_,_,_⟩
+    simp_all only [OSequence.length, Prod.mk.injEq]
     rcases he2 with ⟨_,_⟩
     subst_eqs
     simp
@@ -455,8 +460,7 @@ lemma equiv_trans {a m S} {σ : @OSequence n} {h1 : σ.length = m} {T τ h2 R ρ
     simp at h3
     unfold equiv
     refine ⟨?_, ?_, ?_⟩
-    · simp [equiv] at ha
-      simp [equiv] at hb
+    · unfold equiv at ha hb
       exact IH _ _ _ _ _ ha.1 hb.1
     · rw [sameRole_of_equiv ha, sameRole_of_equiv hb]
     · grind [equiv]
@@ -471,14 +475,13 @@ lemma equiv_then_know_same {a m S} {σ : @OSequence n} {h1 : σ.length = m} {T �
     : eval S σ (K a φ) ↔ eval T τ (K a φ) := by
   rcases σ with ⟨σ,o⟩
   unfold eval
-  simp
   constructor
-  · intro hyp η ρ same_len equ'
-    apply hyp η ρ (by simp at h1; aesop)
+  · intro hyp η ρ equ'
+    apply hyp η ⟨ρ, by simp at h1; aesop⟩
     have := @equiv_trans n a m S ⟨σ,o⟩ h1 T τ h2 η ρ (by grind) equ (by convert equ'; grind)
     convert this
-  · intro hyp η ρ same_len equ'
-    apply hyp η ρ (by aesop)
+  · intro hyp η ρ equ'
+    apply hyp η ⟨ρ, by simp at *; aesop⟩
     rw [equiv_symm] at equ
     have := @equiv_trans n a m T τ h2 S ⟨σ,o⟩ h1 η ρ (by grind) equ (by convert equ'; grind)
     convert this
@@ -491,3 +494,4 @@ lemma not_in_call_equiv_of_equiv
     (equ_before : equiv a (S, ⟨⟨σ, ⁻o⟩, rfl⟩) (T, ⟨⟨τ, ⁻p⟩, h1⟩))
     : equiv a (S, ⟨⟨κ :: σ, o⟩, rfl⟩) (T, ⟨⟨κ :: τ, p⟩, h2⟩) := by
   unfold equiv; simp_all
+  exact equ_before

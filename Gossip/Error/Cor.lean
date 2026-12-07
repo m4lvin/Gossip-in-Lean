@@ -1,4 +1,8 @@
-import Gossip.Error.Basic
+module
+
+public import Gossip.Error.Basic
+
+@[expose] public section
 
 namespace Error
 

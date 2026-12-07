@@ -1,10 +1,14 @@
-import Mathlib.Data.Set.Basic
-import Mathlib.Data.Prod.Basic
-import Mathlib.Tactic.DepRewrite
-import Mathlib.Tactic.Linarith
+module
 
-import Gossip.Error.DecHelp
-import Gossip.Error.Basic
+public import Mathlib.Data.Set.Basic
+public import Mathlib.Data.Prod.Basic
+public import Mathlib.Tactic.DepRewrite
+public import Mathlib.Tactic.Linarith
+
+public import Gossip.Error.DecHelp
+public import Gossip.Error.Basic
+
+@[expose] public section
 
 namespace Error
 
@@ -16,7 +20,7 @@ def Value.all : List (@Value n) :=
   (List.range n).attach.flatMap (fun a => [ ⟨⟨a.1, by grind⟩, true⟩
                                           , ⟨⟨a.1, by grind⟩, false⟩ ])
 
-def Value.all_spec : x ∈ Value.all := by
+lemma Value.all_spec : x ∈ Value.all := by
   rcases x with ⟨a,b⟩
   unfold Value.all
   simp
@@ -116,17 +120,19 @@ lemma OSequence.fixLen_all_spec (σ : { σ : @OSequence n // σ.length = k }) :
     exfalso; simp_all
   case succ.cons k C σ =>
     unfold fixLen_all
-    simp
+    simp only [List.mem_flatMap, List.mem_dite_nil_right, List.mem_cons, Subtype.mk.injEq,
+      List.cons.injEq, List.not_mem_nil, or_false, exists_and_left, exists_prop, ↓existsAndEq,
+      true_and, Subtype.exists, exists_and_right, length_def, and_true]
     have IH := @OSequence.fixLen_all_spec n k ⟨⟨σ,⁻o⟩, by simp_all⟩
-    refine ⟨⟨σ,⁻o⟩, by simp at hk; simp_all, IH, ?_⟩
-    simp [Call.all_spec]
+    simp_all only [exists_prop, and_true, Sequence.maxOne_cons o, Call.all_spec, and_self]
+    grind [length]
 
 /-! ### Deciding the Semantics -/
 
 set_option maxHeartbeats 400000 in
 mutual
 
-instance instDecResultSetMem {n} {S : @Dist n} {σ : OSequence} {a : Agent} {x : Value} :
+def instDecResultSetMem {n} {S : @Dist n} {σ : OSequence} {a : Agent} {x : Value} :
     Decidable (x ∈ S⌈σ⌉a) := by
   rcases σ with ⟨σ, o⟩
   cases σ
@@ -139,7 +145,7 @@ instance instDecResultSetMem {n} {S : @Dist n} {σ : OSequence} {a : Agent} {x :
     case normal b c =>
       unfold resultSet roleOfIn
       by_cases a = b <;> by_cases a = c <;>
-        simp_all only [Classical.not_imp, Set.mem_diff, Set.mem_setOf_eq, Set.mem_union, Set.union_self, exists_and_left, not_forall, ↓reduceIte]
+        simp_all only [Classical.not_imp, Set.mem_sdiff, Set.mem_ofPred_eq, Set.mem_union, Set.union_self, exists_and_left, not_forall, ↓reduceIte]
       · refine @instDecidableAnd _ _ (@instDecidableAnd _ _ ?_ ?_) ?_
         · exact @instDecResultSetMem n S ⟨σ,⁻o⟩ b x
         · exact @instDecidableNot _ (@instDecEval n S ⟨σ,⁻o⟩ (Form.K b ((x.1, !x.2)@x.1)))
@@ -151,7 +157,6 @@ instance instDecResultSetMem {n} {S : @Dist n} {σ : OSequence} {a : Agent} {x :
               <;> simp_all [Call.pair] <;> try exact instDecidableFalse
             all_goals
               refine @instDecidableAnd _ _ ?_ (@instDecidableAnd _ _ ?_ ?_)
-              <;> try refine @instDecidableAnd _ _ ?_ ?_
             all_goals try exact instDecMaxOne
             all_goals try exact @instDecidableNot _ instDecEval
             all_goals apply @instDecContribSetTwoEq n σ.length S T ⟨⟨σ,o⟩, rfl⟩ τ
@@ -170,8 +175,7 @@ instance instDecResultSetMem {n} {S : @Dist n} {σ : OSequence} {a : Agent} {x :
               <;> try refine @instDecidableAnd _ _ ?_ ?_
             all_goals try exact instDecMaxOne
             all_goals try exact @instDecidableNot _ instDecEval
-            all_goals try apply decEq
-            all_goals apply @instDecContribSetTwoEq n σ.length S T ⟨⟨σ,o⟩, rfl⟩ τ
+            all_goals first | apply @instDecContribSetTwoEq n σ.length S T ⟨⟨σ,o⟩, rfl⟩ τ | apply decEq
       · refine @instDecidableAnd _ _ (@instDecidableAnd _ _ (@instDecidableOr _ _ ?_ ?_) ?_) ?_
         · exact @instDecResultSetMem n S ⟨σ,⁻o⟩ b x
         · exact @instDecResultSetMem n S ⟨σ,⁻o⟩ c x
@@ -188,14 +192,13 @@ instance instDecResultSetMem {n} {S : @Dist n} {σ : OSequence} {a : Agent} {x :
             all_goals try refine @instDecidableAnd _ _ ?_ ?_
             all_goals try exact instDecMaxOne
             all_goals try exact @instDecidableNot _ instDecEval
-            all_goals try apply decEq
-            all_goals apply @instDecContribSetOneEq n σ.length S T ⟨⟨σ,o⟩, rfl⟩ τ
+            all_goals first | apply @instDecContribSetOneEq n σ.length S T ⟨⟨σ,o⟩, rfl⟩ τ | apply decEq
       · exact @instDecResultSetMem n S ⟨σ,⁻o⟩ a x
     -- fstE
     case fstE b e d =>
       unfold resultSet roleOfIn
       by_cases a = b <;> by_cases a = d <;>
-        simp_all only [Classical.not_imp, Set.mem_diff, Set.mem_setOf_eq, Set.mem_union,
+        simp_all only [Classical.not_imp, Set.mem_sdiff, Set.mem_ofPred_eq, Set.mem_union,
           Set.union_self, exists_and_left, not_forall, ↓reduceIte]
       -- a = b ∧ a = d (Caller, union collapses)
       · refine @instDecidableAnd _ _ (@instDecidableAnd _ _ ?_ ?_) ?_
@@ -209,7 +212,6 @@ instance instDecResultSetMem {n} {S : @Dist n} {σ : OSequence} {a : Agent} {x :
               <;> simp_all [Call.pair] <;> try exact instDecidableFalse
             all_goals
               refine @instDecidableAnd _ _ ?_ (@instDecidableAnd _ _ ?_ ?_)
-              <;> try refine @instDecidableAnd _ _ ?_ ?_
             all_goals try exact instDecMaxOne
             all_goals try exact @instDecidableNot _ instDecEval
             all_goals apply @instDecContribSetTwoEq n σ.length S T ⟨⟨σ,⁻o⟩, rfl⟩ τ
@@ -229,8 +231,7 @@ instance instDecResultSetMem {n} {S : @Dist n} {σ : OSequence} {a : Agent} {x :
               <;> try refine @instDecidableAnd _ _ ?_ ?_
             all_goals try exact instDecMaxOne
             all_goals try exact @instDecidableNot _ instDecEval
-            all_goals try apply decEq
-            all_goals apply @instDecContribSetTwoEq n σ.length S T ⟨⟨σ,⁻o⟩, rfl⟩ τ
+            all_goals first | apply @instDecContribSetTwoEq n σ.length S T ⟨⟨σ,⁻o⟩, rfl⟩ τ | apply decEq
       -- a ≠ b ∧ a = d (Callee, uses invert for caller's contribution)
       · refine @instDecidableAnd _ _ (@instDecidableAnd _ _ (@instDecidableOr _ _ ?_ ?_) ?_) ?_
         · exact @instDecInvertMem n S ⟨σ,⁻o⟩ b e x
@@ -248,15 +249,14 @@ instance instDecResultSetMem {n} {S : @Dist n} {σ : OSequence} {a : Agent} {x :
             all_goals try refine @instDecidableAnd _ _ ?_ ?_
             all_goals try exact instDecMaxOne
             all_goals try exact @instDecidableNot _ instDecEval
-            all_goals try apply decEq
-            all_goals apply @instDecContribSetOneEq n σ.length S T ⟨⟨σ,⁻o⟩, rfl⟩ τ
+            all_goals first | apply @instDecContribSetOneEq n σ.length S T ⟨⟨σ,⁻o⟩, rfl⟩ τ | apply decEq
       -- a ≠ b ∧ a ≠ d (Other)
       · exact @instDecResultSetMem n S ⟨σ,⁻o⟩ a x
     -- sndE
     case sndE b d e =>
       unfold resultSet roleOfIn
       by_cases a = b <;> by_cases a = d <;>
-        simp_all only [Classical.not_imp, Set.mem_diff, Set.mem_setOf_eq, Set.mem_union,
+        simp_all only [Classical.not_imp, Set.mem_sdiff, Set.mem_ofPred_eq, Set.mem_union,
           exists_and_left, not_forall, ↓reduceIte]
       -- a = b ∧ a = d (Caller, union has invert on second part)
       · refine @instDecidableAnd _ _ (@instDecidableAnd _ _ (@instDecidableOr _ _ ?_ ?_) ?_) ?_
@@ -271,7 +271,6 @@ instance instDecResultSetMem {n} {S : @Dist n} {σ : OSequence} {a : Agent} {x :
               <;> simp_all [Call.pair] <;> try exact instDecidableFalse
             all_goals
               refine @instDecidableAnd _ _ ?_ (@instDecidableAnd _ _ ?_ ?_)
-              <;> try refine @instDecidableAnd _ _ ?_ ?_
             all_goals try exact instDecMaxOne
             all_goals try exact @instDecidableNot _ instDecEval
             all_goals apply @instDecContribSetTwoEq n σ.length S T ⟨⟨σ,⁻o⟩, rfl⟩ τ
@@ -291,8 +290,7 @@ instance instDecResultSetMem {n} {S : @Dist n} {σ : OSequence} {a : Agent} {x :
               <;> try refine @instDecidableAnd _ _ ?_ ?_
             all_goals try exact instDecMaxOne
             all_goals try exact @instDecidableNot _ instDecEval
-            all_goals try apply decEq
-            all_goals apply @instDecContribSetTwoEq n σ.length S T ⟨⟨σ,⁻o⟩, rfl⟩ τ
+            all_goals first | apply @instDecContribSetTwoEq n σ.length S T ⟨⟨σ,⁻o⟩, rfl⟩ τ | apply decEq
       -- a ≠ b ∧ a = d (Callee, no invert)
       · refine @instDecidableAnd _ _ (@instDecidableAnd _ _ (@instDecidableOr _ _ ?_ ?_) ?_) ?_
         · exact @instDecResultSetMem n S ⟨σ,⁻o⟩ b x
@@ -310,8 +308,7 @@ instance instDecResultSetMem {n} {S : @Dist n} {σ : OSequence} {a : Agent} {x :
             all_goals try refine @instDecidableAnd _ _ ?_ ?_
             all_goals try exact instDecMaxOne
             all_goals try exact @instDecidableNot _ instDecEval
-            all_goals try apply decEq
-            all_goals apply @instDecContribSetOneEq n σ.length S T ⟨⟨σ,⁻o⟩, rfl⟩ τ
+            all_goals first | apply @instDecContribSetOneEq n σ.length S T ⟨⟨σ,⁻o⟩, rfl⟩ τ | apply decEq
       -- a ≠ b ∧ a ≠ d (Other)
       · exact @instDecResultSetMem n S ⟨σ,⁻o⟩ a x
 termination_by
@@ -320,19 +317,21 @@ decreasing_by
   all_goals -- Sequence becomes shorter in all cases.
     apply Prod.Lex.left
     simp_all only [OSequence.length_def, OSequence.ofLen_length, List.length_cons]
-    omega
+    try omega
+  all_goals
+    exact Nat.lt_succ_self _
 
 /-- Decidability of membership in `invert c (S⌈σ⌉a)`. -/
-instance instDecInvertMem {n} {S : @Dist n} {σ : OSequence} {a c : Agent} {x : Value} :
+def instDecInvertMem {n} {S : @Dist n} {σ : OSequence} {a c : Agent} {x : Value} :
     Decidable (x ∈ invert c (S⌈σ⌉a)) := by
   rw [mem_invert_iff]
   exact instDecResultSetMem
 termination_by
   (σ.length, 1)
 decreasing_by
-  all_goals apply Prod.Lex.right; simp
+  apply Prod.Lex.right; simp
 
-instance instDecResultSetEq {n k} {S T : @Dist n}
+def instDecResultSetEq {n k} {S T : @Dist n}
     {σ τ : {σ : @OSequence n // σ.length = k}} {a b}
     : Decidable (S⌈σ⌉a = T⌈τ⌉b) := by
   rw [Set.ext_iff]
@@ -348,7 +347,7 @@ decreasing_by
   · simp only [OSequence.ofLen_length]; apply Prod.Lex.right; simp
 
 /-- Decidability of `invert c (S⌈σ⌉a) = T⌈τ⌉b`. -/
-instance instDecInvertResultSetEq {n k} {S T : @Dist n}
+def instDecInvertResultSetEq {n k} {S T : @Dist n}
     {σ τ : {σ : @OSequence n // σ.length = k}} {c : Agent} {a b}
     : Decidable (invert c (S⌈σ⌉a) = T⌈τ⌉b) := by
   rw [Set.ext_iff]
@@ -364,7 +363,7 @@ decreasing_by
   · simp only [OSequence.ofLen_length]; apply Prod.Lex.right; simp
 
 /-- Decidability of `S⌈σ⌉a = invert c (T⌈τ⌉b)`. -/
-instance instDecResultSetInvertEq {n k} {S T : @Dist n}
+def instDecResultSetInvertEq {n k} {S T : @Dist n}
     {σ τ : {σ : @OSequence n // σ.length = k}} {c : Agent} {a b}
     : Decidable (S⌈σ⌉a = invert c (T⌈τ⌉b)) := by
   rw [Set.ext_iff]
@@ -380,7 +379,7 @@ decreasing_by
   · simp only [OSequence.ofLen_length]; apply Prod.Lex.right; simp
 
 /-- Decidability of `invert c (S⌈σ⌉a) = invert d (T⌈τ⌉b)`. -/
-instance instDecInvertInvertEq {n k} {S T : @Dist n}
+def instDecInvertInvertEq {n k} {S T : @Dist n}
     {σ τ : {σ : @OSequence n // σ.length = k}} {c d : Agent} {a b}
     : Decidable (invert c (S⌈σ⌉a) = invert d (T⌈τ⌉b)) := by
   rw [Set.ext_iff]
@@ -395,7 +394,7 @@ decreasing_by
   · apply Prod.Lex.right; simp
   · simp only [OSequence.ofLen_length]; apply Prod.Lex.right; simp
 
-instance instDecContribSetOneEq {n k} {S T : @Dist n}
+def instDecContribSetOneEq {n k} {S T : @Dist n}
     {σ τ : {σ : @OSequence n // σ.length = k}} {C D}
     : Decidable ((contribSet S σ C).1 = (contribSet T τ D).1) := by
   unfold contribSet
@@ -415,7 +414,7 @@ decreasing_by
   all_goals
     apply Prod.Lex.right; simp
 
-instance instDecContribSetTwoEq {n k} {S T : @Dist n}
+def instDecContribSetTwoEq {n k} {S T : @Dist n}
     {σ τ : {σ : @OSequence n // σ.length = k}} {C D}
     : Decidable ((contribSet S σ.1 C).2 = (contribSet T τ.1 D).2) := by
   unfold contribSet
@@ -432,7 +431,7 @@ instance instDecContribSetTwoEq {n k} {S T : @Dist n}
 termination_by
   (σ.1.length, 3)
 
-instance instDecEquiv
+def instDecEquiv
     {n k}
     {a : @Agent n}
     {S T : @Dist n}
@@ -474,7 +473,7 @@ decreasing_by
   all_goals
     apply Prod.Lex.left; grind [OSequence.length]
 
-instance instDecEval {n} {S : @Dist n} {σ φ} : Decidable (eval S σ φ) := by
+def instDecEval {n} {S : @Dist n} {σ φ} : Decidable (eval S σ φ) := by
   cases φ
   case Top =>
     simp [eval]
@@ -516,3 +515,5 @@ decreasing_by -- Sequence length stays the same, but formula becomes shorter.
     simp_wf
 
 end
+
+attribute [instance] instDecResultSetMem instDecInvertMem instDecResultSetEq instDecInvertResultSetEq instDecResultSetInvertEq instDecInvertInvertEq instDecContribSetOneEq instDecContribSetTwoEq instDecEquiv instDecEval

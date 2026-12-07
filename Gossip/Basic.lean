@@ -1,3 +1,5 @@
+module
+
 -- Basic.lean
 --
 -- Authors: Timo Doherty, Malvin Gattinger
@@ -5,8 +7,10 @@
 -- Description:
 -- - This file contains the representation of gossip in Lean.
 
-import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.Tactic.Linarith
+public import Mathlib.LinearAlgebra.Matrix.Notation
+public import Mathlib.Tactic.Linarith
+
+@[expose] public section
 
 -- State representation that contains the all gossip information between any agents.
 abbrev GossipState (n : Nat) : Type := Fin n → Fin n → Prop
